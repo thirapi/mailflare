@@ -64,7 +64,10 @@ export const DEFAULT_WALLPAPER_PREFERENCES: WallpaperPreferences = {
 	customTheme: null,
 };
 
+let cachedRaw: string | null = null;
+let cachedPreferences: WallpaperPreferences = DEFAULT_WALLPAPER_PREFERENCES;
 let memoryPreferences: WallpaperPreferences | null = null;
+const resolvedThemeCache = new WeakMap<WallpaperPreferences, WallpaperTheme | null>();
 
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
 	if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
@@ -135,20 +138,28 @@ export function validateWallpaperPreferences(raw: unknown): WallpaperPreferences
 }
 
 export function resolveActiveWallpaperTheme(prefs: WallpaperPreferences): WallpaperTheme | null {
-	if (prefs.id === "none") return null;
-	const base = getWallpaperTheme(prefs.id);
-	if (!base) return null;
-	if (base.id === "custom" && prefs.customTheme) {
-		return {
-			...base,
-			...prefs.customTheme,
-			id: base.id,
-			name: base.name,
-			category: base.category,
-			isUpload: base.isUpload,
-		};
+	if (resolvedThemeCache.has(prefs)) {
+		return resolvedThemeCache.get(prefs) ?? null;
 	}
-	return base;
+	let resolved: WallpaperTheme | null = null;
+	if (prefs.id !== "none") {
+		const base = getWallpaperTheme(prefs.id);
+		if (base) {
+			resolved =
+				base.id === "custom" && prefs.customTheme
+					? {
+							...base,
+							...prefs.customTheme,
+							id: base.id,
+							name: base.name,
+							category: base.category,
+							isUpload: base.isUpload,
+						}
+					: base;
+		}
+	}
+	resolvedThemeCache.set(prefs, resolved);
+	return resolved;
 }
 
 function toSnapshot(theme: WallpaperTheme | null): WallpaperSnapshot | null {
@@ -223,47 +234,69 @@ export function readWallpaperPreferences(): WallpaperPreferences {
 	if (typeof window === "undefined") return DEFAULT_WALLPAPER_PREFERENCES;
 	try {
 		const raw = localStorage.getItem(WALLPAPER_STORAGE_KEY);
-		if (!raw) return memoryPreferences ?? DEFAULT_WALLPAPER_PREFERENCES;
+		if (raw === null) {
+			if (memoryPreferences !== null) return memoryPreferences;
+			cachedRaw = null;
+			cachedPreferences = DEFAULT_WALLPAPER_PREFERENCES;
+			return cachedPreferences;
+		}
+		if (raw === cachedRaw) {
+			return cachedPreferences;
+		}
 		const parsed = validateWallpaperPreferences(JSON.parse(raw));
-		memoryPreferences = parsed;
-		return parsed;
+		cachedRaw = raw;
+		cachedPreferences = parsed;
+		memoryPreferences = null;
+		return cachedPreferences;
 	} catch {
-		return memoryPreferences ?? DEFAULT_WALLPAPER_PREFERENCES;
+		return memoryPreferences ?? cachedPreferences;
 	}
 }
 
 export function saveWallpaperPreferences(next: WallpaperPreferences): WallpaperPreferences {
 	const validated = validateWallpaperPreferences(next);
-	const theme = resolveActiveWallpaperTheme(validated);
+	const isDefault =
+		validated.id === "none" &&
+		validated.favorites.length === 0 &&
+		!validated.customTheme &&
+		validated.intensity === DEFAULT_WALLPAPER_PREFERENCES.intensity &&
+		validated.glassOpacity === DEFAULT_WALLPAPER_PREFERENCES.glassOpacity &&
+		validated.recolor === DEFAULT_WALLPAPER_PREFERENCES.recolor &&
+		validated.glyphs === DEFAULT_WALLPAPER_PREFERENCES.glyphs &&
+		validated.scale === DEFAULT_WALLPAPER_PREFERENCES.scale &&
+		validated.paused === DEFAULT_WALLPAPER_PREFERENCES.paused &&
+		validated.customMode === DEFAULT_WALLPAPER_PREFERENCES.customMode &&
+		validated.customDim === DEFAULT_WALLPAPER_PREFERENCES.customDim;
+	const result = isDefault ? DEFAULT_WALLPAPER_PREFERENCES : validated;
+	const theme = resolveActiveWallpaperTheme(result);
 	const persisted: WallpaperPreferences = {
-		...validated,
+		...result,
 		snapshot: toSnapshot(theme),
 	};
-	memoryPreferences = validated;
 	try {
-		if (
-			validated.id === "none" &&
-			validated.favorites.length === 0 &&
-			!validated.customTheme &&
-			validated.intensity === DEFAULT_WALLPAPER_PREFERENCES.intensity &&
-			validated.glassOpacity === DEFAULT_WALLPAPER_PREFERENCES.glassOpacity &&
-			validated.recolor === DEFAULT_WALLPAPER_PREFERENCES.recolor &&
-			validated.glyphs === DEFAULT_WALLPAPER_PREFERENCES.glyphs &&
-			validated.scale === DEFAULT_WALLPAPER_PREFERENCES.scale &&
-			validated.paused === DEFAULT_WALLPAPER_PREFERENCES.paused
-		) {
+		if (isDefault) {
 			localStorage.removeItem(WALLPAPER_STORAGE_KEY);
+			cachedRaw = null;
+			cachedPreferences = DEFAULT_WALLPAPER_PREFERENCES;
+			memoryPreferences = null;
 		} else {
-			localStorage.setItem(WALLPAPER_STORAGE_KEY, JSON.stringify(persisted));
+			const serialized = JSON.stringify(persisted);
+			localStorage.setItem(WALLPAPER_STORAGE_KEY, serialized);
+			cachedRaw = serialized;
+			cachedPreferences = result;
+			memoryPreferences = null;
 		}
 	} catch {
 		// Private browsing or quota errors still apply in-memory for the current tab.
+		cachedRaw = null;
+		memoryPreferences = result;
+		cachedPreferences = result;
 	}
-	applyWallpaperAttributes(validated);
+	applyWallpaperAttributes(result);
 	if (typeof window !== "undefined") {
-		window.dispatchEvent(new CustomEvent(WALLPAPER_CHANGED_EVENT, { detail: validated }));
+		window.dispatchEvent(new CustomEvent(WALLPAPER_CHANGED_EVENT, { detail: result }));
 	}
-	return validated;
+	return result;
 }
 
 export function updateWallpaperPreferences(patch: Partial<WallpaperPreferences>): WallpaperPreferences {

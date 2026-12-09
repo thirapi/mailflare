@@ -132,18 +132,22 @@ export function AsciiWallpaperLayer() {
 		const drawFrame = (seconds: number) => {
 			const draw = engineRef.current;
 			if (!draw || width <= 0 || height <= 0) return;
-			if (theme.id === "custom") {
-				draw.setCustomSampler(sampleCustomGrid);
-				if (prefs.customTheme?.pal?.length) {
-					draw.setCustomPalette(prefs.customTheme.pal);
+			try {
+				if (theme.id === "custom") {
+					draw.setCustomSampler(sampleCustomGrid);
+					if (prefs.customTheme?.pal?.length) {
+						draw.setCustomPalette(prefs.customTheme.pal);
+					}
 				}
+				const strength = 0.35 + (0.65 * prefs.intensity) / 100;
+				draw(ctx, width, height, theme, seconds, strength, null, {
+					glyphs: prefs.glyphs,
+					scale: prefs.scale,
+					noMask: true,
+				});
+			} catch {
+				// Ignore transient canvas rendering errors.
 			}
-			const strength = 0.35 + (0.65 * prefs.intensity) / 100;
-			draw(ctx, width, height, theme, seconds, strength, null, {
-				glyphs: prefs.glyphs,
-				scale: prefs.scale,
-				noMask: true,
-			});
 		};
 
 		const shouldAnimate = () => !document.hidden && !prefs.paused && globalAsciiMotion && !reduced.matches;
@@ -185,34 +189,41 @@ export function AsciiWallpaperLayer() {
 
 		resize();
 
-		const resizeObserver = new ResizeObserver(() => {
-			resize();
-			if (!shouldAnimate()) {
-				drawFrame(elapsed > 0 ? elapsed : STILL_SECONDS);
-			} else {
-				lastDraw = -Infinity;
-			}
-		});
-		resizeObserver.observe(container);
+		const resizeObserver =
+			typeof ResizeObserver !== "undefined"
+				? new ResizeObserver(() => {
+						resize();
+						if (!shouldAnimate()) {
+							drawFrame(elapsed > 0 ? elapsed : STILL_SECONDS);
+						} else {
+							lastDraw = -Infinity;
+						}
+					})
+				: null;
+		resizeObserver?.observe(container);
 
 		const onVisibilityOrMotion = () => startOrPause();
 		document.addEventListener("visibilitychange", onVisibilityOrMotion);
 		reduced.addEventListener("change", onVisibilityOrMotion);
 
 		const init = async () => {
-			if (!engineRef.current) {
-				const mod = await import("./wallpaper-scenes-engine");
-				if (disposed) return;
-				engineRef.current = mod.drawAsciiScene;
+			try {
+				if (!engineRef.current) {
+					const mod = await import("./wallpaper-scenes-engine");
+					if (disposed) return;
+					engineRef.current = mod.drawAsciiScene;
+				}
+				startOrPause();
+			} catch {
+				// Ignore dynamic import failures so the workspace stays usable.
 			}
-			startOrPause();
 		};
 		void init();
 
 		return () => {
 			disposed = true;
 			stopLoop();
-			resizeObserver.disconnect();
+			resizeObserver?.disconnect();
 			document.removeEventListener("visibilitychange", onVisibilityOrMotion);
 			reduced.removeEventListener("change", onVisibilityOrMotion);
 		};

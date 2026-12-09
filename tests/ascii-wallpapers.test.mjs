@@ -98,3 +98,68 @@ test("wallpaper shell is mounted only on workspace layouts and excluded from adm
 		assert.ok(!content.includes("AsciiWallpaperLayer"), `${rel} should not mount AsciiWallpaperLayer`);
 	}
 });
+
+test("readWallpaperPreferences and resolveActiveWallpaperTheme return referentially stable snapshots for useSyncExternalStore", () => {
+	const store = new Map();
+	const prevWindow = globalThis.window;
+	const prevStorage = globalThis.localStorage;
+	const prevCustomEvent = globalThis.CustomEvent;
+
+	globalThis.window = { dispatchEvent() {} };
+	globalThis.CustomEvent = class MockCustomEvent {
+		constructor(type, init) {
+			this.type = type;
+			this.detail = init?.detail;
+		}
+	};
+	globalThis.localStorage = {
+		getItem: (key) => (store.has(key) ? store.get(key) : null),
+		setItem: (key, val) => store.set(key, String(val)),
+		removeItem: (key) => store.delete(key),
+	};
+
+	try {
+		// Default empty storage
+		const d1 = prefs.readWallpaperPreferences();
+		const d2 = prefs.readWallpaperPreferences();
+		assert.strictEqual(d1, d2);
+
+		// Saved theme via saveWallpaperPreferences
+		prefs.saveWallpaperPreferences({ ...prefs.DEFAULT_WALLPAPER_PREFERENCES, id: "aurora", intensity: 80 });
+		const a1 = prefs.readWallpaperPreferences();
+		const a2 = prefs.readWallpaperPreferences();
+		assert.strictEqual(a1, a2);
+		assert.equal(a1.id, "aurora");
+		assert.strictEqual(prefs.resolveActiveWallpaperTheme(a1), prefs.resolveActiveWallpaperTheme(a2));
+
+		// Custom theme override stability
+		prefs.saveWallpaperPreferences({
+			...a1,
+			id: "custom",
+			customTheme: { light: true, sky: "#ffffff", accent: "#123456" },
+		});
+		const c1 = prefs.readWallpaperPreferences();
+		const c2 = prefs.readWallpaperPreferences();
+		assert.strictEqual(c1, c2);
+		assert.strictEqual(prefs.resolveActiveWallpaperTheme(c1), prefs.resolveActiveWallpaperTheme(c2));
+
+		// External storage update (another tab) refreshes cache cleanly and stays stable
+		store.set(prefs.WALLPAPER_STORAGE_KEY, JSON.stringify({ id: "clouds", intensity: 55 }));
+		const ext1 = prefs.readWallpaperPreferences();
+		const ext2 = prefs.readWallpaperPreferences();
+		assert.strictEqual(ext1, ext2);
+		assert.equal(ext1.id, "clouds");
+		assert.notStrictEqual(ext1, c1);
+
+		// Reset back to default
+		prefs.saveWallpaperPreferences(prefs.DEFAULT_WALLPAPER_PREFERENCES);
+		const r1 = prefs.readWallpaperPreferences();
+		const r2 = prefs.readWallpaperPreferences();
+		assert.strictEqual(r1, r2);
+		assert.equal(r1.id, "none");
+	} finally {
+		globalThis.window = prevWindow;
+		globalThis.localStorage = prevStorage;
+		globalThis.CustomEvent = prevCustomEvent;
+	}
+});

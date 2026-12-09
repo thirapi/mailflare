@@ -112,12 +112,12 @@ function ThemePreviewTile({
 }: TileProps) {
 	const tileRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
-	const [visible, setVisible] = useState(false);
+	const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
 	const [hovered, setHovered] = useState(false);
 
 	useEffect(() => {
 		const el = tileRef.current;
-		if (!el) return;
+		if (!el || typeof IntersectionObserver === "undefined") return;
 		const observer = new IntersectionObserver(
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) {
@@ -140,16 +140,20 @@ function ThemePreviewTile({
 		if (!ctx) return;
 
 		const renderFrame = (sec: number) => {
-			if (theme.isUpload) {
-				engine.setCustomSampler(sampleCustomGrid);
-				if (customMedia.palette.length >= 2) {
-					engine.setCustomPalette(customMedia.palette);
+			try {
+				if (theme.isUpload) {
+					engine.setCustomSampler(sampleCustomGrid);
+					if (customMedia.palette.length >= 2) {
+						engine.setCustomPalette(customMedia.palette);
+					}
 				}
+				engine(ctx, canvas.width, canvas.height, theme, sec, 1, null, {
+					glyphs,
+					noMask: true,
+				});
+			} catch {
+				// Ignore transient preview rendering errors.
 			}
-			engine(ctx, canvas.width, canvas.height, theme, sec, 1, null, {
-				glyphs,
-				noMask: true,
-			});
 		};
 
 		if (!hovered) {
@@ -264,9 +268,11 @@ export function ThemeCustomizerDrawer({
 	useEffect(() => {
 		if (!open) return;
 		let active = true;
-		void import("./wallpaper-scenes-engine").then((mod) => {
-			if (active) setEngine(() => mod.drawAsciiScene);
-		});
+		void import("./wallpaper-scenes-engine")
+			.then((mod) => {
+				if (active) setEngine(() => mod.drawAsciiScene);
+			})
+			.catch(() => {});
 		void loadCustomWallpaperMedia();
 		const syncMedia = () => setCustomMedia(getCustomMediaRuntime());
 		window.addEventListener(CUSTOM_MEDIA_CHANGED_EVENT, syncMedia);

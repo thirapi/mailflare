@@ -622,3 +622,124 @@ button {
 [data-style="violet"] [data-nav-primary] { background-color: #6d4aff; color: #fff; }
 [data-style="violet"] [data-nav-primary]:hover { background-color: #5a36e6; }
 [data-style="violet"] [data-nav-primary] svg { color: #fff; }
+
+/* ── ASCII Wallpapers (scoped strictly to workspace shells) ─────────────────
+   Active when `data-wallpaper` is set on <html> (wallpaper-preferences.ts).
+   Only layouts with `data-wallpaper-shell` are affected; admin, auth, landing,
+   and public share pages keep their standard appearance. */
+:root[data-wallpaper] [data-wallpaper-shell].bg-\[\#f6f8fc\],
+:root[data-wallpaper] [data-wallpaper-shell] main.bg-\[\#f6f8fc\],
+:root[data-wallpaper] [data-wallpaper-shell] main .bg-\[\#f6f8fc\] {
+	background-color: transparent;
+}
+
+:root[data-wallpaper] [data-wallpaper-shell] [data-app-sidebar].bg-\[\#f6f8fc\] {
+	background-color: color-mix(in srgb, var(--wp-chrome, #f6f8fc) 92%, transparent);
+	backdrop-filter: blur(16px);
+}
+@media (min-width: 768px) {
+	:root[data-wallpaper] [data-wallpaper-shell] [data-app-sidebar].bg-\[\#f6f8fc\] {
+		background-color: color-mix(in srgb, var(--wp-chrome, #f6f8fc) 38%, transparent);
+		backdrop-filter: blur(8px);
+	}
+}
+
+:root[data-wallpaper] [data-wallpaper-shell] main#main-content.bg-white,
+:root[data-wallpaper] [data-wallpaper-shell] main#main-content.max-md\:bg-white {
+	background-color: color-mix(in srgb, var(--color-white) var(--wp-glass, 86%), transparent);
+	backdrop-filter: blur(12px);
+}
+
+:root[data-wallpaper] [data-wallpaper-shell] .email-body {
+	background-color: color-mix(in srgb, var(--color-white) 95%, transparent);
+	border-radius: 0.75rem;
+	padding: 1rem;
+}
+
+/* Recolor workspace UI to match the active wallpaper theme palette */
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] {
+	--background: var(--wp-chrome);
+	--foreground: var(--wp-fg);
+	--card: var(--wp-card);
+	--muted: var(--wp-card);
+	--border: var(--wp-border);
+	--primary: var(--wp-accent);
+	--primary-foreground: var(--wp-panel);
+	--color-white: var(--wp-panel);
+	--color-neutral-50: var(--wp-card);
+	--color-neutral-100: color-mix(in srgb, var(--wp-card) 84%, var(--wp-fg) 16%);
+	--color-neutral-200: var(--wp-border);
+	--color-neutral-300: color-mix(in srgb, var(--wp-border) 72%, var(--wp-muted) 28%);
+	--color-neutral-400: var(--wp-muted);
+	--color-neutral-500: var(--wp-muted);
+	--color-neutral-600: color-mix(in srgb, var(--wp-muted) 65%, var(--wp-fg) 35%);
+	--color-neutral-700: color-mix(in srgb, var(--wp-fg) 88%, var(--wp-muted) 12%);
+	--color-neutral-800: var(--wp-fg);
+	--color-neutral-900: var(--wp-fg);
+	--color-neutral-950: var(--wp-fg);
+	--color-gray-50: var(--wp-card);
+	--color-gray-100: color-mix(in srgb, var(--wp-card) 84%, var(--wp-fg) 16%);
+	--color-gray-200: var(--wp-border);
+	--color-gray-500: var(--wp-muted);
+	--color-gray-600: color-mix(in srgb, var(--wp-muted) 65%, var(--wp-fg) 35%);
+	--color-gray-700: color-mix(in srgb, var(--wp-fg) 88%, var(--wp-muted) 12%);
+	--color-gray-900: var(--wp-fg);
+	--color-stone-200: var(--wp-border);
+	--color-blue-50: color-mix(in srgb, var(--wp-accent) 14%, transparent);
+	--color-blue-100: color-mix(in srgb, var(--wp-accent) 22%, transparent);
+	--color-blue-200: color-mix(in srgb, var(--wp-accent) 32%, transparent);
+	--color-blue-500: var(--wp-accent);
+	--color-blue-600: var(--wp-accent);
+	--color-blue-700: var(--wp-accent);
+	--color-blue-900: var(--wp-fg);
+	--color-blue-950: var(--wp-fg);
+	color: var(--wp-fg);
+}
+
+:root[data-wallpaper][data-wallpaper-tone="dark"][data-wallpaper-recolor="on"] [data-wallpaper-shell] {
+	color-scheme: dark;
+}
+
+:root[data-wallpaper][data-wallpaper-tone="light"][data-wallpaper-recolor="on"] [data-wallpaper-shell] {
+	color-scheme: light;
+}
+
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] main#main-content.bg-white,
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] main#main-content.max-md\:bg-white {
+	background-color: color-mix(in srgb, var(--wp-panel) var(--wp-glass, 86%), transparent);
+}
+
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] [data-nav-primary] {
+	background-color: var(--wp-accent);
+	color: var(--wp-panel);
+}
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] [data-nav-primary]:hover {
+	background-color: color-mix(in srgb, var(--wp-accent) 88%, var(--wp-fg) 12%);
+}
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] [data-nav-primary] svg {
+	color: var(--wp-panel);
+}
+
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] .bg-blue-600 {
+	background-color: var(--wp-accent);
+	color: var(--wp-panel);
+}
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] :is(.bg-blue-700, .hover\:bg-blue-700:hover) {
+	background-color: color-mix(in srgb, var(--wp-accent) 86%, var(--wp-fg) 14%);
+}
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] :is(.bg-\[\#f2f6fc\], .bg-\[\#f1f4fa\], .bg-\[\#f0f3f9\], .hover\:bg-\[\#f2f6fc\]:hover) {
+	background-color: color-mix(in srgb, var(--wp-card) 82%, transparent);
+}
+:root[data-wallpaper][data-wallpaper-recolor="on"] [data-wallpaper-shell] :is(.bg-\[\#eef3fb\], .bg-\[\#eaf1fb\], .bg-\[\#e6ecf6\], .hover\:bg-\[\#e6ecf6\]:hover) {
+	background-color: color-mix(in srgb, var(--wp-card) 92%, var(--wp-fg) 8%);
+}
+
+/* When recolor is off, keep header & transparent sidebar text legible against dark or light wallpapers */
+:root[data-wallpaper][data-wallpaper-tone="dark"][data-wallpaper-recolor="off"] [data-wallpaper-shell] > div > header,
+:root[data-wallpaper][data-wallpaper-tone="dark"][data-wallpaper-recolor="off"] [data-wallpaper-shell] [data-app-sidebar] {
+	color: #eef2f9;
+}
+:root[data-wallpaper][data-wallpaper-tone="light"][data-wallpaper-recolor="off"] [data-wallpaper-shell] > div > header,
+:root[data-wallpaper][data-wallpaper-tone="light"][data-wallpaper-recolor="off"] [data-wallpaper-shell] [data-app-sidebar] {
+	color: #202124;
+}

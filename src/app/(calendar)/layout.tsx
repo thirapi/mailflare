@@ -25,6 +25,8 @@ import { useDashboardState } from "../(dashboard)/dashboard-state";
 import { useAssistantAvailability } from "../(dashboard)/use-assistant-availability";
 import { RouteTitle } from "@/components/route-title";
 import { Select } from "@/components/ui/select";
+import { AsciiWallpaperLayer } from "@/components/ascii/wallpapers/ascii-wallpaper-layer";
+import { ThemeCustomizerButton } from "@/components/ascii/wallpapers/theme-customizer-drawer";
 
 export default function CalendarLayout({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
@@ -49,10 +51,11 @@ export default function CalendarLayout({ children }: { children: React.ReactNode
             <MailSearchProvider>
               <ShortcutsProvider>
                 <RouteTitle />
-              <div className="grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden bg-[#f6f8fc]">
+              <div data-wallpaper-shell="" className="relative isolate grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden bg-[#f6f8fc]">
+                <AsciiWallpaperLayer />
                 <SkipToContent />
                 <SidebarAside className="md:hidden"><CalendarMobileUpcoming /></SidebarAside>
-                <div className="flex min-h-0 min-w-0 flex-col">
+                <div className="relative z-10 flex min-h-0 min-w-0 flex-col">
                   <header className="flex h-16 w-full shrink-0 items-center gap-3 pr-4 text-sm max-md:h-auto max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-2 max-md:pb-2 max-md:pr-2 max-md:pt-1">
                     <MobileMenuButton className="ml-1" />
                     <CalendarLogoBlock />
@@ -65,6 +68,7 @@ export default function CalendarLayout({ children }: { children: React.ReactNode
                       <div id="calendar-header-slot" className="flex min-w-0 flex-1 items-center md:min-w-max max-md:order-last max-md:basis-full max-md:pl-3 max-md:empty:hidden" />
                     </div>
                     {assistantEnabled && <Button type="button" variant="ghost" size="sm" className={assistantOpen ? "bg-blue-50 text-blue-700" : "text-neutral-600"} onClick={() => { setAssistantOpen((current) => !current); setAssistantFullSize(false); }} aria-label={assistantOpen ? t("agent.assistant.close") : t("agent.assistant.open")} aria-expanded={assistantOpen} aria-controls="email-assistant-panel"><Sparkles className="h-5 w-5" /></Button>}
+                    <ThemeCustomizerButton />
                     <MailboxSelector />
                   </header>
                   <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">

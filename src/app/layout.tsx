@@ -6,6 +6,7 @@ import { DEFAULT_LOCALE, getDirection } from "@/lib/i18n/utils";
 import { getRequestLocale, loadServerMessages } from "@/lib/i18n/server";
 import { sidebarBootstrapScript } from "@/components/sidebar-state-utils";
 import { themeBootstrapScript } from "@/components/theme-utils";
+import { wallpaperBootstrapScript } from "@/components/ascii/wallpapers/wallpaper-preferences";
 import { getHomeBranding } from "./home-server-utils";
 import "./globals.css";
 
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 			<head>
 				<script dangerouslySetInnerHTML={{ __html: sidebarBootstrapScript }} />
 				<script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
+				<script dangerouslySetInnerHTML={{ __html: wallpaperBootstrapScript }} />
 				<link rel="icon" href="/api/branding/icon"></link>
 			</head>
 			<body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
